@@ -512,6 +512,10 @@ class SubvolumeBase(object):
                                subvolume_path, subvolume_state.value)
         self.metadata_mgr.flush()
 
+    def is_it_retained_v2(self, version, subvol_mnt_path, state):
+        return (version == 2 and subvol_mnt_path == '' and
+                state == SubvolumeStates.STATE_RETAINED.value)
+
     def discover_subvol_uuid(self, disc_version):
         '''
         Only for v1, v2 and v3 subvols; not for legacy or pre-legacy subvol.
@@ -524,6 +528,10 @@ class SubvolumeBase(object):
         if disc_version == 3:
             disc_uuid = basename(dirname(subvol_mnt_path))
         elif disc_version in (2, 1):
+            if self.is_it_retained_v2(disc_version, subvol_mnt_path,
+                                   self.md.get_global_option('state')):
+                return None
+
             disc_uuid = basename(subvol_mnt_path)
         else:
             assert False, f'disc_version = {disc_version}'
@@ -617,6 +625,10 @@ class SubvolumeBase(object):
                 if subvol_version in (2, 1):
                     assert self._is_subvol_layout_sane(subvol_version,
                                                        subvol_mnt_path)
+                    return subvol_version
+            elif subvol_mnt_path == '':
+                if self.is_it_retained_v2(subvol_version, subvol_mnt_path,
+                                          self.md.get_global_option('state')):
                     return subvol_version
             elif subvol_mnt_path == to_str(self.base_path):
                 if subvol_version == 1:
